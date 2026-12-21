@@ -36,7 +36,7 @@ class _KatexWebViewState extends State<KatexWebView> {
   @override
   void initState() {
     super.initState();
-    _height = widget.minHeight < 120 ? 120 : widget.minHeight;
+    _height = widget.minHeight;
     _viewType =
         'katex-${identityHashCode(this)}-${DateTime.now().microsecondsSinceEpoch}';
     ui_web.platformViewRegistry.registerViewFactory(_viewType, (int viewId) {
@@ -56,6 +56,7 @@ class _KatexWebViewState extends State<KatexWebView> {
       }
       iframe.onLoad.listen((_) => _scheduleMeasure(iframe));
       iframe.srcdoc = _document().toJS;
+      _scheduleMeasure(iframe);
       _iframe = iframe;
       return iframe;
     });

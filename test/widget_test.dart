@@ -11,6 +11,19 @@ void main() {
     );
   });
 
+  test('markdown html keeps formulas for KaTeX and escapes tags', () {
+    final html = markdownHtml(r'函数$f(x)=\frac{1}{x}$ <b>');
+    expect(html.contains(r'$f(x)=\frac{1}{x}$'), isTrue);
+    expect(html.contains('&lt;b&gt;'), isTrue);
+    expect(html.contains('<b>'), isFalse);
+  });
+
+  test('markdown html turns question images into img tags', () {
+    final html = markdownHtml('![配图](https://example.com/q.png)');
+    expect(html.contains('<img'), isTrue);
+    expect(html.contains('https://example.com/q.png'), isTrue);
+  });
+
   test('paper html concatenates stems so the reader can scroll one document', () {
     final html = paperQuestionsHtml([
       {'index': 1, 'stemHtml': '<p>第一题</p>', 'answerHtml': 'A'},

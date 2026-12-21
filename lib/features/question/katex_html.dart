@@ -30,6 +30,24 @@ String katexCssUrl(String? cssUrl, {String? apiBase}) {
   return rewriteLoopbackToApi(cssUrl, apiBase: origin);
 }
 
+String markdownHtml(String source) {
+  final escaped = source
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('\n', '<br/>');
+  return escaped
+      .replaceAllMapped(
+        RegExp(r'!\[([^\]]*)\]\(([^)]+)\)'),
+        (match) =>
+            '<img alt="${match[1] ?? ''}" src="${match[2] ?? ''}" style="max-width:100%;height:auto;" />',
+      )
+      .replaceAllMapped(
+        RegExp(r'\*\*([^*]+)\*\*'),
+        (match) => '<strong>${match[1] ?? ''}</strong>',
+      );
+}
+
 String katexDocument({
   required String html,
   String? cssUrl,
@@ -37,24 +55,42 @@ String katexDocument({
   bool scrollable = false,
 }) {
   final css = katexCssUrl(cssUrl);
+  final js = css.replaceFirst(RegExp(r'katex\.min\.css$'), 'katex.min.js');
   final body = rewriteHtmlImages(
     rewriteLoopbackToApi(html, apiBase: AppEnv.apiBase),
     apiBase: AppEnv.apiBase,
     cdnBase: AppEnv.cdnBase,
   );
-  final script = sizerScript
-      ? '''
+  final script = '<script src="$js"></script>'
+      r'''
 <script>
+function decodeTex(text) {
+  const box = document.createElement('textarea');
+  box.innerHTML = text;
+  return box.value;
+}
+function renderMath(root) {
+  if (!window.katex || !root) return;
+  const html = root.innerHTML;
+  if (html.indexOf('$') < 0 || html.indexOf('class="katex"') >= 0) return;
+  root.innerHTML = html
+    .replace(/\$\$([\s\S]+?)\$\$/g, function (_, tex) {
+      return katex.renderToString(decodeTex(tex), { throwOnError: false, displayMode: true });
+    })
+    .replace(/\$([^$]+)\$/g, function (_, tex) {
+      return katex.renderToString(decodeTex(tex), { throwOnError: false, displayMode: false });
+    });
+}
 function report() {
   const el = document.getElementById('c');
+  renderMath(el);
   if (el && window.Sizer) Sizer.postMessage(String(el.scrollHeight));
 }
 window.addEventListener('load', report);
 setTimeout(report, 80);
 setTimeout(report, 320);
 </script>
-'''
-      : '';
+''';
   final rootOverflow = scrollable
       ? 'html, body { height: 100%; overflow: auto; -webkit-overflow-scrolling: touch; }'
       : 'html, body { height: auto; overflow: hidden; }';

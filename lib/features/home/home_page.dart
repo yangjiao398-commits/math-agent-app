@@ -4,14 +4,29 @@ import 'package:provider/provider.dart';
 import '../../config/theme.dart';
 import '../../core/auth/session.dart';
 import '../../ui/widgets.dart';
+import '../daily/daily_page.dart';
 import '../papers/papers_page.dart';
 import '../paywall/paywall_page.dart';
 import '../practice/practice_page.dart';
 import '../profile/profile_page.dart';
 import '../scan/sheet_scan_page.dart';
 
-class HomePage extends StatelessWidget {
+class HomePage extends StatefulWidget {
   const HomePage({super.key});
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DailyPage()));
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -89,6 +104,14 @@ class HomePage extends StatelessWidget {
             const Text('功能', style: TextStyle(color: AppTheme.muted, fontWeight: FontWeight.w700)),
             const SizedBox(height: 10),
             const _FeatureTile(
+              icon: Icons.today_outlined,
+              color: AppTheme.accent,
+              soft: AppTheme.accentSoft,
+              title: '每日一题',
+              subtitle: '今天只做一道，先看一步再动手',
+              page: const DailyPage(),
+            ),
+            const _FeatureTile(
               icon: Icons.menu_book_rounded,
               color: AppTheme.accent,
               soft: AppTheme.accentSoft,
@@ -109,7 +132,7 @@ class HomePage extends StatelessWidget {
               color: const Color(0xFF5B4BDB),
               soft: const Color(0xFFEEEBFF),
               title: '知识点专项训练',
-              subtitle: '跨试卷选题，针对薄弱知识点加练',
+              subtitle: '选定一个知识点，一次做一道并轮完本轮题目',
               page: const PracticePage(),
             ),
             const _FeatureTile(
