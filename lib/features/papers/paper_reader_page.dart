@@ -5,6 +5,7 @@ import '../../config/theme.dart';
 import '../../core/api/api_client.dart';
 import '../../core/auth/session.dart';
 import '../../ui/widgets.dart';
+import '../daily/daily_page.dart';
 import '../question/katex_html.dart';
 import '../question/katex_webview.dart';
 import 'share_pdf.dart';
@@ -143,8 +144,29 @@ class _PaperReaderPageState extends State<PaperReaderPage> {
                             ),
                             const SizedBox(height: 8),
                             const Text(
-                              '分享只含题干。答案及分析在页面中展开，内容与网页查看已入库试卷一致。',
+                              '整卷答案适合复习。想弄懂某一题时，点下面的题号，先自己做，再逐步对照详解。',
                               style: TextStyle(fontSize: 12, color: AppTheme.muted, height: 1.4),
+                            ),
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: questions.whereType<Map>().map((raw) {
+                                final item = raw.cast<String, dynamic>();
+                                final questionId = '${item['question_id'] ?? item['id'] ?? ''}';
+                                final index = item['index'] ?? '';
+                                return OutlinedButton(
+                                  onPressed: questionId.isEmpty
+                                      ? null
+                                      : () => Navigator.of(context).push(MaterialPageRoute(
+                                            builder: (_) => DailyPage(
+                                              questionIds: [questionId],
+                                              title: '看懂第 $index 题',
+                                            ),
+                                          )),
+                                  child: Text('看懂第 $index 题'),
+                                );
+                              }).toList(),
                             ),
                           ],
                         ),

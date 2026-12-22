@@ -5,6 +5,11 @@ import '../../config/theme.dart';
 import '../../core/auth/session.dart';
 import '../../ui/widgets.dart';
 import '../daily/daily_page.dart';
+import '../formulas/formula_drill_page.dart';
+import '../formulas/formula_library_page.dart';
+import '../learn/today_page.dart';
+import '../learn/weekly_page.dart';
+import '../learn/wrong_book_page.dart';
 import '../papers/papers_page.dart';
 import '../paywall/paywall_page.dart';
 import '../practice/practice_page.dart';
@@ -24,7 +29,7 @@ class _HomePageState extends State<HomePage> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DailyPage()));
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TodayPage()));
     });
   }
 
@@ -104,12 +109,60 @@ class _HomePageState extends State<HomePage> {
             const Text('功能', style: TextStyle(color: AppTheme.muted, fontWeight: FontWeight.w700)),
             const SizedBox(height: 10),
             const _FeatureTile(
+              icon: Icons.flag_outlined,
+              color: AppTheme.accent,
+              soft: AppTheme.accentSoft,
+              title: '今日学习',
+              subtitle: '先看积累和知识点是否均衡，再按顺序做完今天的 3 件事',
+              page: TodayPage(),
+            ),
+            const _FeatureTile(
               icon: Icons.today_outlined,
               color: AppTheme.accent,
               soft: AppTheme.accentSoft,
               title: '每日一题',
-              subtitle: '今天只做一道，先看一步再动手',
-              page: const DailyPage(),
+              subtitle: '自己选题目数量，先交答案再对照详解',
+              page: DailyPage(),
+            ),
+            const _FeatureTile(
+              icon: Icons.menu_book_outlined,
+              color: Color(0xFFB45309),
+              soft: Color(0xFFFFF4E5),
+              title: '错题本',
+              subtitle: '重做原题后再做变式，连续两次独立做对才拿掉',
+              page: WrongBookPage(),
+            ),
+            const _FeatureTile(
+              icon: Icons.insights_outlined,
+              color: Color(0xFF5B4BDB),
+              soft: Color(0xFFEEEBFF),
+              title: '家长周报',
+              subtitle: '只看公式不稳、看详解才会、错题已通过这三件事',
+              page: WeeklyPage(),
+            ),
+            const _FeatureTile(
+              icon: Icons.functions,
+              color: AppTheme.success,
+              soft: AppTheme.successSoft,
+              title: '每日背公式',
+              subtitle: '按学期和知识点选择，可做选择题或纸面默写',
+              page: FormulaDailyPage(),
+            ),
+            const _FeatureTile(
+              icon: Icons.table_chart_outlined,
+              color: AppTheme.success,
+              soft: AppTheme.successSoft,
+              title: '公式库',
+              subtitle: '按学期和知识范畴查看高中数学公式',
+              page: FormulaLibraryPage(),
+            ),
+            const _FeatureTile(
+              icon: Icons.account_tree_outlined,
+              color: Color(0xFF5B4BDB),
+              soft: Color(0xFFEEEBFF),
+              title: '知识点对应公式',
+              subtitle: '选定知识点后背公式，也可默写并记录薄弱点',
+              page: FormulaMatchPage(),
             ),
             const _FeatureTile(
               icon: Icons.menu_book_rounded,
@@ -117,23 +170,23 @@ class _HomePageState extends State<HomePage> {
               soft: AppTheme.accentSoft,
               title: '已入库试卷',
               subtitle: '按省份与全国卷筛选，公式与网页预览一致',
-              page: const PapersPage(),
+              page: PapersPage(),
             ),
             const _FeatureTile(
               icon: Icons.document_scanner_outlined,
-              color: const Color(0xFF0F7B5A),
+              color: Color(0xFF0F7B5A),
               soft: AppTheme.successSoft,
               title: '答卷扫描',
               subtitle: '拍照识别答题卡，对照标准答案自动评分',
-              page: const SheetScanPage(),
+              page: SheetScanPage(),
             ),
             const _FeatureTile(
               icon: Icons.hub_outlined,
-              color: const Color(0xFF5B4BDB),
-              soft: const Color(0xFFEEEBFF),
+              color: Color(0xFF5B4BDB),
+              soft: Color(0xFFEEEBFF),
               title: '知识点专项训练',
               subtitle: '选定一个知识点，一次做一道并轮完本轮题目',
-              page: const PracticePage(),
+              page: PracticePage(),
             ),
             const _FeatureTile(
               icon: Icons.workspace_premium_outlined,
@@ -141,15 +194,15 @@ class _HomePageState extends State<HomePage> {
               soft: AppTheme.goldSoft,
               title: '开通会员',
               subtitle: '微信支付 / 支付宝，时长从到期日顺延',
-              page: const PaywallPage(),
+              page: PaywallPage(),
             ),
             const _FeatureTile(
               icon: Icons.person_outline_rounded,
               color: AppTheme.ink,
-              soft: const Color(0xFFEEF1F4),
+              soft: Color(0xFFEEF1F4),
               title: '我的',
               subtitle: '账号、会员状态与推送通道',
-              page: const ProfilePage(),
+              page: ProfilePage(),
             ),
           ],
         ),

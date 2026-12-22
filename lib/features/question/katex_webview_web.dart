@@ -12,13 +12,15 @@ import 'katex_html.dart';
 class KatexWebView extends StatefulWidget {
   const KatexWebView({
     super.key,
-    required this.html,
+    this.html = '',
+    this.markdown,
     this.cssUrl,
     this.minHeight = 72,
     this.expand = false,
   });
 
   final String html;
+  final String? markdown;
   final String? cssUrl;
   final double minHeight;
   final bool expand;
@@ -66,6 +68,7 @@ class _KatexWebViewState extends State<KatexWebView> {
   void didUpdateWidget(KatexWebView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.html != widget.html ||
+        oldWidget.markdown != widget.markdown ||
         oldWidget.cssUrl != widget.cssUrl ||
         oldWidget.expand != widget.expand) {
       final iframe = _iframe;
@@ -84,6 +87,7 @@ class _KatexWebViewState extends State<KatexWebView> {
   String _document() {
     return katexDocument(
       html: widget.html,
+      markdownSource: widget.markdown,
       cssUrl: widget.cssUrl,
       scrollable: widget.expand,
     );

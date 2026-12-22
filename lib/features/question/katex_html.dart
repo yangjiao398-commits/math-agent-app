@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../../config/env.dart';
 import '../../core/cdn/image_url.dart';
 
@@ -30,8 +32,31 @@ String katexCssUrl(String? cssUrl, {String? apiBase}) {
   return rewriteLoopbackToApi(cssUrl, apiBase: origin);
 }
 
+String unescapeMarkup(String source) {
+  var value = source;
+  for (var i = 0; i < 3; i++) {
+    final next = value
+        .replaceAll('&nbsp;', ' ')
+        .replaceAll('&quot;', '"')
+        .replaceAll('&#39;', "'")
+        .replaceAll('&lt;', '<')
+        .replaceAll('&gt;', '>')
+        .replaceAll('&amp;', '&');
+    if (next == value) return value;
+    value = next;
+  }
+  return value;
+}
+
+String revealMarkup(String source) {
+  return unescapeMarkup(source).replaceAllMapped(
+    RegExp(r'\\n(?![A-Za-z])'),
+    (_) => '\n',
+  );
+}
+
 String markdownHtml(String source) {
-  final escaped = source
+  final escaped = revealMarkup(source)
       .replaceAll('&', '&amp;')
       .replaceAll('<', '&lt;')
       .replaceAll('>', '&gt;')
@@ -50,35 +75,53 @@ String markdownHtml(String source) {
 
 String katexDocument({
   required String html,
+  String? markdownSource,
   String? cssUrl,
   bool sizerScript = false,
   bool scrollable = false,
 }) {
   final css = katexCssUrl(cssUrl);
   final js = css.replaceFirst(RegExp(r'katex\.min\.css$'), 'katex.min.js');
+  final stemJs = css.replaceFirst(RegExp(r'/vendor/katex/katex\.min\.css$'), '/static/stem-render.js');
   final body = rewriteHtmlImages(
     rewriteLoopbackToApi(html, apiBase: AppEnv.apiBase),
     apiBase: AppEnv.apiBase,
     cdnBase: AppEnv.cdnBase,
   );
+  final markdownJson = markdownSource == null
+      ? 'null'
+      : jsonEncode(markdownSource).replaceAll('<', r'\u003c');
   final script = '<script src="$js"></script>'
+      '<script src="$stemJs"></script>'
+      '<script>window.STEM_SOURCE = $markdownJson;</script>'
       r'''
 <script>
 function decodeTex(text) {
   const box = document.createElement('textarea');
-  box.innerHTML = text;
-  return box.value;
+  let value = String(text || '');
+  for (let i = 0; i < 3; i++) {
+    box.innerHTML = value;
+    if (box.value === value) return value;
+    value = box.value;
+  }
+  return value;
 }
 function renderMath(root) {
-  if (!window.katex || !root) return;
+  if (!root) return;
+  if (window.STEM_SOURCE != null && window.StemRender && typeof window.StemRender.renderStemHtml === 'function') {
+    root.innerHTML = window.StemRender.renderStemHtml(String(window.STEM_SOURCE || ''));
+    return;
+  }
+  if (!window.katex) return;
   const html = root.innerHTML;
   if (html.indexOf('$') < 0 || html.indexOf('class="katex"') >= 0) return;
   root.innerHTML = html
+    .replace(/\\_/g, '_')
     .replace(/\$\$([\s\S]+?)\$\$/g, function (_, tex) {
-      return katex.renderToString(decodeTex(tex), { throwOnError: false, displayMode: true });
+      return katex.renderToString(decodeTex(tex), { throwOnError: false, displayMode: true, output: 'html' });
     })
     .replace(/\$([^$]+)\$/g, function (_, tex) {
-      return katex.renderToString(decodeTex(tex), { throwOnError: false, displayMode: false });
+      return katex.renderToString(decodeTex(tex), { throwOnError: false, displayMode: false, output: 'html' });
     });
 }
 function report() {
@@ -89,6 +132,7 @@ function report() {
 window.addEventListener('load', report);
 setTimeout(report, 80);
 setTimeout(report, 320);
+setTimeout(report, 800);
 </script>
 ''';
   final rootOverflow = scrollable
@@ -113,6 +157,7 @@ setTimeout(report, 320);
   .rich-content { line-height: 1.75; font-size: 16px; padding: 2px 0 8px; }
   .rich-content .katex { font-size: 1.05em; line-height: 1.2; }
   .rich-content .katex-display { margin: 8px 0; overflow-x: auto; overflow-y: hidden; }
+  .katex-mathml { position: absolute; clip: rect(1px, 1px, 1px, 1px); width: 1px; height: 1px; overflow: hidden; padding: 0; border: 0; }
   .rich-content img {
     max-width: 100%; height: auto; display: inline-block;
     vertical-align: middle; border-radius: 8px; background: #fff; margin: 4px 0;

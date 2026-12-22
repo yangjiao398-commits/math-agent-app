@@ -18,10 +18,36 @@ void main() {
     expect(html.contains('<b>'), isFalse);
   });
 
+  test('markdown html turns escaped variant line breaks into br tags', () {
+    final html = markdownHtml(r'第一步。\n\n所以选 B。$\neq 0$');
+    expect(html.contains('第一步。<br/><br/>所以选 B。'), isTrue);
+    expect(html.contains(r'$\neq 0$'), isTrue);
+  });
+
+  test('markdown html restores stored inequality entities for KaTeX', () {
+    final fromEntity = markdownHtml(r'不等式$\frac { f\left ( { x } \right ) } { x } &lt; 0$');
+    final fromChar = markdownHtml(r'不等式$\frac { f\left ( { x } \right ) } { x } < 0$');
+    expect(fromEntity, fromChar);
+    expect(fromEntity.contains('&amp;lt;'), isFalse);
+    expect(fromEntity.contains(r'&lt; 0$'), isTrue);
+  });
+
   test('markdown html turns question images into img tags', () {
     final html = markdownHtml('![配图](https://example.com/q.png)');
     expect(html.contains('<img'), isTrue);
     expect(html.contains('https://example.com/q.png'), isTrue);
+  });
+
+  test('katex document renders practice stems through shared stem renderer', () {
+    final doc = katexDocument(
+      html: '',
+      markdownSource: r'则$M\left ( { 2 } \right )=$\_\_\_\_\_',
+      cssUrl: 'http://127.0.0.1:3010/vendor/katex/katex.min.css',
+    );
+    expect(doc.contains('/static/stem-render.js'), isTrue);
+    expect(doc.contains('StemRender.renderStemHtml'), isTrue);
+    expect(doc.contains(r'\\_\\_\\_\\_\\_'), isTrue);
+    expect(doc.contains("output: 'html'"), isTrue);
   });
 
   test('paper html concatenates stems so the reader can scroll one document', () {

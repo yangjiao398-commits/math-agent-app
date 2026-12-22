@@ -6,6 +6,8 @@ import '../../config/theme.dart';
 import '../../core/api/api_client.dart';
 import '../../core/auth/session.dart';
 import '../../ui/widgets.dart';
+import '../formulas/formula_drill_page.dart';
+import '../practice/practice_page.dart';
 import '../question/katex_webview.dart';
 
 class SheetScanPage extends StatefulWidget {
@@ -301,9 +303,48 @@ class _SheetScanPageState extends State<SheetScanPage> {
                           '${report!['ocr_engine'] != null && '${report!['ocr_engine']}'.isNotEmpty ? ' · 引擎 ${report!['ocr_engine']}' : ''}',
                           style: const TextStyle(color: AppTheme.muted),
                         ),
+                        const SizedBox(height: 6),
+                        const Text('分数只是起点。下面按错题知识点给出补救路径。', style: TextStyle(color: AppTheme.muted, height: 1.4)),
                       ],
                     ),
                   ),
+                  ...((report!['remediation'] as List?) ?? []).whereType<Map>().map((raw) {
+                    final item = raw.cast<String, dynamic>();
+                    final code = '${item['knowledge_code'] ?? ''}';
+                    return AppCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('${item['text'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w700, height: 1.45)),
+                          if (code.isNotEmpty) ...[
+                            const SizedBox(height: 10),
+                            Wrap(
+                              spacing: 8,
+                              children: [
+                                OutlinedButton(
+                                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                                    builder: (_) => FormulaDailyPage(
+                                      initialCodes: [code],
+                                      initialType: 'dictation',
+                                      initialCount: 3,
+                                      autoStart: true,
+                                    ),
+                                  )),
+                                  child: const Text('先默写公式'),
+                                ),
+                                FilledButton(
+                                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                                    builder: (_) => PracticePage(initialCode: code, autoStart: true),
+                                  )),
+                                  child: const Text('再练同类题'),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ],
+                      ),
+                    );
+                  }),
                   ...(report!['items'] as List? ?? []).map((raw) {
                     final item = raw as Map<String, dynamic>;
                     final correct = item['is_correct'] == true;
