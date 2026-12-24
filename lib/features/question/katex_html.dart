@@ -154,9 +154,10 @@ setTimeout(report, 800);
     $bodyPad
     font-family: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "PingFang SC", "Microsoft YaHei", serif;
   }
-  .rich-content { line-height: 1.75; font-size: 16px; padding: 2px 0 8px; }
-  .rich-content .katex { font-size: 1.05em; line-height: 1.2; }
-  .rich-content .katex-display { margin: 8px 0; overflow-x: auto; overflow-y: hidden; }
+  .rich-content { line-height: 1.85; font-size: 17px; padding: 2px 0 8px; }
+  .rich-content .katex { font-size: 1.22em; line-height: 1.35; }
+  .rich-content .katex .mfrac { margin: 0.08em 0.1em; }
+  .rich-content .katex-display { margin: 10px 0; overflow-x: auto; overflow-y: hidden; }
   .katex-mathml { position: absolute; clip: rect(1px, 1px, 1px, 1px); width: 1px; height: 1px; overflow: hidden; padding: 0; border: 0; }
   .rich-content img {
     max-width: 100%; height: auto; display: inline-block;

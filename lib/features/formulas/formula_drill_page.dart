@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../config/theme.dart';
 import '../../core/api/api_client.dart';
 import '../../ui/widgets.dart';
-import '../practice/practice_page.dart';
+import '../daily/daily_page.dart';
 import '../question/katex_webview.dart';
 
 enum FormulaDrillKind { daily, match }
@@ -254,6 +254,21 @@ class _FormulaDrillPageState extends State<FormulaDrillPage> {
     }
   }
 
+  Future<void> _openFollowUp(Map<String, dynamic> follow) async {
+    final questionId = '${follow['question_id'] ?? ''}';
+    final code = '${follow['knowledge_code'] ?? ''}';
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => DailyPage(
+          initialCount: 1,
+          questionIds: questionId.isEmpty ? const [] : [questionId],
+          knowledgeCode: questionId.isEmpty ? code : '',
+          title: '公式小题',
+        ),
+      ),
+    );
+  }
+
   Future<void> _again() async {
     await _saveSession('');
     setState(() {
@@ -311,16 +326,11 @@ class _FormulaDrillPageState extends State<FormulaDrillPage> {
                         Text('这一轮 ${progress['total'] ?? drill?['summary']?['total'] ?? ''} 条公式都完成了。', style: const TextStyle(fontWeight: FontWeight.w800)),
                         if ((drill?['follow_up'] as Map?) != null) ...[
                           const SizedBox(height: 8),
-                          Text('${(drill!['follow_up'] as Map)['text'] ?? '接着练这个知识点的 2 到 3 道基础题。'}'),
+                          Text('${(drill!['follow_up'] as Map)['text'] ?? '公式对上了。接着用这条公式做 1 道小题。'}'),
                           const SizedBox(height: 8),
                           FilledButton(
-                            onPressed: () {
-                              final code = '${(drill!['follow_up'] as Map)['knowledge_code'] ?? ''}';
-                              Navigator.of(context).push(MaterialPageRoute(
-                                builder: (_) => PracticePage(initialCode: code, autoStart: code.isNotEmpty),
-                              ));
-                            },
-                            child: const Text('接着练基础题'),
+                            onPressed: () => _openFollowUp((drill!['follow_up'] as Map).cast<String, dynamic>()),
+                            child: const Text('接着做 1 道小题'),
                           ),
                         ],
                         const SizedBox(height: 12),
@@ -574,6 +584,11 @@ class _FormulaDrillPageState extends State<FormulaDrillPage> {
               if (dictation && revealed && !checked) FilledButton(onPressed: () => _post('self-check', {'self_correct': true}), child: const Text('默写正确')),
               if (dictation && revealed && !checked) OutlinedButton(onPressed: () => _post('self-check', {'self_correct': false}), child: const Text('默写不正确')),
               if (mastered) FilledButton(onPressed: () => _post('next'), child: Text(currentNo >= total ? '完成本轮' : '下一条')),
+              if (mastered && (drill?['follow_up'] as Map?) != null)
+                FilledButton(
+                  onPressed: () => _openFollowUp((drill!['follow_up'] as Map).cast<String, dynamic>()),
+                  child: const Text('接着做 1 道小题'),
+                ),
               OutlinedButton(onPressed: _again, child: Text(isDaily ? '重新选择范围' : '结束本轮')),
             ],
           ),

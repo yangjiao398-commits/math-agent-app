@@ -98,7 +98,7 @@ class _WrongBookPageState extends State<WrongBookPage> {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
               children: [
                 const Text(
-                  '先重做原题。做对后再做一道同方法变式。连续两次独立做对，才从待巩固里拿掉。',
+                  '先重做原题。做对后再做一道同方法变式。这是把错题拿回来：独立做对 1/2 后再对一次，就拿掉。',
                   style: TextStyle(color: AppTheme.muted, height: 1.5),
                 ),
                 const SizedBox(height: 8),
@@ -148,7 +148,7 @@ class _WrongBookPageState extends State<WrongBookPage> {
                           style: const TextStyle(height: 1.45),
                         ),
                         const SizedBox(height: 4),
-                        Text('独立做对 ${item['independent_streak'] ?? 0} / 2 次', style: const TextStyle(color: AppTheme.muted)),
+                        Text('这道题已经独立做对 ${item['independent_streak'] ?? 0}/2，再对一次就拿掉。', style: const TextStyle(color: AppTheme.muted)),
                         const SizedBox(height: 12),
                         FilledButton(onPressed: () => _review(item), child: const Text('重做这道题')),
                       ],

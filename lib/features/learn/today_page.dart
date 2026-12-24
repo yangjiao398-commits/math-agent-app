@@ -7,6 +7,7 @@ import '../../ui/widgets.dart';
 import '../daily/daily_page.dart';
 import '../formulas/formula_drill_page.dart';
 import '../practice/practice_page.dart';
+import 'student_weekly_page.dart';
 import 'weekly_page.dart';
 import 'wrong_book_page.dart';
 
@@ -46,28 +47,47 @@ class _TodayPageState extends State<TodayPage> {
     final kind = '${task['kind'] ?? ''}';
     final code = '${task['knowledge_code'] ?? ''}';
     Widget page;
+    final taskId = '${task['id'] ?? ''}';
     if (kind == 'formula_dictation') {
       page = FormulaDailyPage(
         initialCodes: code.isEmpty ? const [] : [code],
         initialType: 'dictation',
         initialCount: 3,
         autoStart: true,
-        todayTaskId: 'formula',
+        todayTaskId: taskId.isEmpty ? 'formula' : taskId,
       );
     } else if (kind == 'practice') {
-      page = PracticePage(initialCode: code, autoStart: code.isNotEmpty, todayTaskId: 'practice');
+      page = PracticePage(initialCode: code, autoStart: code.isNotEmpty, todayTaskId: taskId.isEmpty ? 'practice' : taskId);
     } else if (kind == 'wrong_review') {
       page = DailyPage(
         questionIds: ['${task['question_id'] ?? ''}'].where((id) => id.isNotEmpty).toList(),
         reviewItemId: '${task['item_id'] ?? ''}',
-        todayTaskId: 'review',
+        todayTaskId: taskId.isEmpty ? 'review' : taskId,
         title: '回看错题',
       );
     } else {
-      page = const DailyPage(initialCount: 1, todayTaskId: 'review');
+      page = DailyPage(initialCount: _int(task['count']) == 0 ? 1 : _int(task['count']), todayTaskId: taskId.isEmpty ? 'review' : taskId);
     }
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
     if (mounted) await _load();
+  }
+
+  Future<void> _setGoal(String goalId) async {
+    try {
+      plan = await context.read<ApiClient>().post('/api/app/today/goal', {'goal': goalId});
+      if (mounted) setState(() {});
+    } catch (e) {
+      if (mounted) setState(() => error = e.toString());
+    }
+  }
+
+  Future<void> _choose(String choice) async {
+    try {
+      plan = await context.read<ApiClient>().post('/api/app/today/choose', {'choice': choice});
+      if (mounted) setState(() {});
+    } catch (e) {
+      if (mounted) setState(() => error = e.toString());
+    }
   }
 
   Future<void> _openKnowledge(String code) async {
@@ -97,6 +117,11 @@ class _TodayPageState extends State<TodayPage> {
     final balance = (dashboard['balance'] as Map?)?.cast<String, dynamic>() ?? {};
     final current = (plan?['current'] as Map?)?.cast<String, dynamic>();
     final doneCount = _int(plan?['done_count']);
+    final goal = (plan?['goal'] as Map?)?.cast<String, dynamic>() ?? {};
+    final choices = (plan?['choices'] as List? ?? []).whereType<Map>().map((item) => item.cast<String, dynamic>()).toList();
+    final completion = (plan?['completion'] as Map?)?.cast<String, dynamic>();
+    final thirdDone = tasks.length >= 3 && tasks[2]['done'] == true;
+    final goalTarget = _int(goal['target']) == 0 ? 1 : _int(goal['target']);
     final peakDay = days.fold<int>(1, (max, item) => _int(item['total']) > max ? _int(item['total']) : max);
     final peakPoint = knowledge.fold<int>(1, (max, item) {
       final total = _int(item['attempts']) + _int(item['formula_total']);
@@ -113,7 +138,7 @@ class _TodayPageState extends State<TodayPage> {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
               children: [
                 const Text(
-                  '先看自己的积累和知识点是否均衡，再按顺序做完今天的 3 件事。',
+                  '先看自己的积累和知识点是否均衡。前两件按顺序完成，第三件可以自己选，并给今天定一个小目标。',
                   style: TextStyle(color: AppTheme.muted, height: 1.5),
                 ),
                 const SizedBox(height: 8),
@@ -122,6 +147,64 @@ class _TodayPageState extends State<TodayPage> {
                   style: TextStyle(color: error == null ? AppTheme.muted : AppTheme.danger),
                 ),
                 const SizedBox(height: 12),
+                if (completion != null)
+                  AppCard(
+                    color: AppTheme.successSoft,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('今天做成了', style: TextStyle(color: AppTheme.success, fontWeight: FontWeight.w700)),
+                        const SizedBox(height: 6),
+                        Text('${completion['message'] ?? '今天的 3 件事做完了。'}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                        const SizedBox(height: 6),
+                        Text(
+                          '今天独立做对 ${_int(completion['independent_today'])} 道，拿掉 ${_int(completion['cleared_today'])} 道错题。'
+                          '${completion['goal_done'] == true ? ' 小目标也完成了。' : ''}'
+                          '${'${completion['tomorrow'] ?? ''}'.isEmpty ? '' : ' 明天建议先补 ${completion['tomorrow']}。'}',
+                          style: const TextStyle(color: AppTheme.muted, height: 1.45),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (goal['id'] != null)
+                  AppCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('今天的小目标', style: TextStyle(color: AppTheme.accent, fontWeight: FontWeight.w700)),
+                        const SizedBox(height: 6),
+                        Text('${goal['title'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                        const SizedBox(height: 6),
+                        Text('${goal['detail'] ?? ''}', style: const TextStyle(color: AppTheme.muted, height: 1.45)),
+                        const SizedBox(height: 10),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(99),
+                          child: LinearProgressIndicator(
+                            value: _int(goal['progress']) / goalTarget,
+                            minHeight: 8,
+                            backgroundColor: AppTheme.line,
+                            color: AppTheme.accent,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text('${goal['message'] ?? ''}', style: const TextStyle(color: AppTheme.muted)),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: ((goal['options'] as List?) ?? []).whereType<Map>().map((raw) {
+                            final item = raw.cast<String, dynamic>();
+                            final id = '${item['id'] ?? ''}';
+                            return ChoiceChip(
+                              label: Text('${item['title'] ?? ''}'),
+                              selected: id == '${goal['id'] ?? ''}',
+                              onSelected: (_) => _setGoal(id),
+                            );
+                          }).toList(),
+                        ),
+                      ],
+                    ),
+                  ),
                 AppCard(
                   color: AppTheme.accentSoft,
                   child: Row(
@@ -158,7 +241,9 @@ class _TodayPageState extends State<TodayPage> {
                             ),
                             const SizedBox(height: 6),
                             Text(
-                              current == null ? '可以看看下面的积累，或去补一个还不够均衡的知识点。' : '${current['detail'] ?? ''}',
+                              current == null
+                                  ? '${completion?['message'] ?? '可以看看下面的积累，或去补一个还不够均衡的知识点。'}'
+                                  : '${current['detail'] ?? ''}',
                               style: const TextStyle(color: AppTheme.muted, height: 1.45),
                             ),
                             if (current != null) ...[
@@ -323,6 +408,30 @@ class _TodayPageState extends State<TodayPage> {
                     ],
                   ),
                 ),
+                if (!thirdDone)
+                  AppCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('第三件可以自己选', style: TextStyle(color: AppTheme.accent, fontWeight: FontWeight.w700)),
+                        const SizedBox(height: 6),
+                        const Text('前两件按顺序完成。第三件从下面选一件。', style: TextStyle(color: AppTheme.muted, height: 1.45)),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: choices.map((item) {
+                            final id = '${item['id'] ?? ''}';
+                            return ChoiceChip(
+                              label: Text('${item['title'] ?? ''}'),
+                              selected: id == '${plan?['choice'] ?? ''}',
+                              onSelected: (_) => _choose(id),
+                            );
+                          }).toList(),
+                        ),
+                      ],
+                    ),
+                  ),
                 const Text('今天的 3 件事', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                 const SizedBox(height: 8),
                 ...tasks.map((task) {
@@ -363,6 +472,10 @@ class _TodayPageState extends State<TodayPage> {
                 Wrap(
                   spacing: 12,
                   children: [
+                    TextButton(
+                      onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StudentWeeklyPage())),
+                      child: const Text('我的一周'),
+                    ),
                     TextButton(
                       onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WrongBookPage())),
                       child: const Text('错题本'),

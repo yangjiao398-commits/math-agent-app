@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../config/env.dart';
 import '../config/theme.dart';
+import '../features/question/katex_webview.dart';
 
 class AppLogoMark extends StatelessWidget {
   const AppLogoMark({super.key, this.size = 44});
@@ -100,6 +103,64 @@ class StatusChip extends StatelessWidget {
 }
 
 enum ChipTone { ok, warn, accent, neutral }
+
+class KnowledgeWarmupCard extends StatelessWidget {
+  const KnowledgeWarmupCard({super.key, required this.help, this.cssUrl});
+
+  final Map<String, dynamic> help;
+  final String? cssUrl;
+
+  @override
+  Widget build(BuildContext context) {
+    final formulas = (help['formulas'] as List? ?? []).whereType<Map>().map((item) => item.cast<String, dynamic>()).toList();
+    final animations = (help['animations'] as List? ?? []).whereType<Map>().map((item) => item.cast<String, dynamic>()).toList();
+    final reason = '${help['reason'] ?? ''}';
+    if (formulas.isEmpty && animations.isEmpty && reason.isEmpty) return const SizedBox.shrink();
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('先看懂这个知识点', style: TextStyle(color: AppTheme.accent, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 8),
+          Text(reason.isEmpty ? '先看公式或动画，再开始做题。' : reason, style: const TextStyle(color: AppTheme.muted, height: 1.45)),
+          ...formulas.map((item) {
+            final latex = '${item['formula_latex'] ?? ''}'.trim();
+            final source = latex.isEmpty ? '' : (latex.startsWith(r'$') ? latex : '\$\$$latex\$\$');
+            return Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('${item['title'] ?? '公式'}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                  if (source.isNotEmpty) KatexWebView(markdown: source, cssUrl: cssUrl, minHeight: 48),
+                ],
+              ),
+            );
+          }),
+          if (animations.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: animations.map((item) {
+                final href = '${item['href'] ?? ''}';
+                return OutlinedButton(
+                  onPressed: href.isEmpty
+                      ? null
+                      : () {
+                          final url = href.startsWith('http') ? href : '${AppEnv.apiBase}$href';
+                          launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+                        },
+                  child: Text('${item['title'] ?? '看动画'}'),
+                );
+              }).toList(),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
 
 class EmptyHint extends StatelessWidget {
   const EmptyHint({super.key, required this.icon, required this.text});

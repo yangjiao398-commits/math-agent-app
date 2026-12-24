@@ -74,6 +74,9 @@ class _PracticePageState extends State<PracticePage> {
     final nextCoach = (data['coach'] as Map?)?.cast<String, dynamic>() ?? {};
     final nextVariant = (data['variant'] as Map?)?.cast<String, dynamic>() ?? {};
     final nextHelp = (data['help'] as Map?)?.cast<String, dynamic>() ?? {};
+    if ('${nextCoach['message'] ?? ''}'.isNotEmpty && '${nextCoach['phase'] ?? 'answering'}' != 'answering') {
+      return '${nextCoach['message']}';
+    }
     if (nextVariant['checked'] == true && '${nextCoach['message'] ?? ''}'.isNotEmpty) {
       return '${nextCoach['message']}';
     }
@@ -360,6 +363,10 @@ class _PracticePageState extends State<PracticePage> {
                 Text(error ?? status, style: TextStyle(color: error == null ? AppTheme.muted : AppTheme.danger)),
                 const SizedBox(height: 12),
                 if (session == null) _pickCard(),
+                if (session != null && !ended && phase == 'answering') ...[
+                  KnowledgeWarmupCard(help: (session?['help'] as Map?)?.cast<String, dynamic>() ?? {}),
+                  const SizedBox(height: 12),
+                ],
                 if (session != null && !ended) _quizCard(),
                 if (session != null && ended) _doneCard(),
               ],

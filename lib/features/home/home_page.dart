@@ -7,6 +7,7 @@ import '../../ui/widgets.dart';
 import '../daily/daily_page.dart';
 import '../formulas/formula_drill_page.dart';
 import '../formulas/formula_library_page.dart';
+import '../learn/student_weekly_page.dart';
 import '../learn/today_page.dart';
 import '../learn/weekly_page.dart';
 import '../learn/wrong_book_page.dart';
@@ -24,15 +25,6 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TodayPage()));
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     final session = context.watch<SessionController>();
@@ -106,6 +98,25 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
             const SizedBox(height: 20),
+            const Text('3 分钟就能开始', style: TextStyle(color: AppTheme.muted, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 10),
+            const _FeatureTile(
+              icon: Icons.timer_outlined,
+              color: AppTheme.success,
+              soft: AppTheme.successSoft,
+              title: '默写 3 条公式',
+              subtitle: '先完成一件很短的事，再进入今天的学习',
+              page: FormulaDailyPage(initialType: 'dictation', initialCount: 3, autoStart: true),
+            ),
+            const _FeatureTile(
+              icon: Icons.bolt_outlined,
+              color: AppTheme.accent,
+              soft: AppTheme.accentSoft,
+              title: '只做 1 道题',
+              subtitle: '先做完这一道，热身后再继续',
+              page: DailyPage(initialCount: 1),
+            ),
+            const SizedBox(height: 10),
             const Text('功能', style: TextStyle(color: AppTheme.muted, fontWeight: FontWeight.w700)),
             const SizedBox(height: 10),
             const _FeatureTile(
@@ -113,7 +124,7 @@ class _HomePageState extends State<HomePage> {
               color: AppTheme.accent,
               soft: AppTheme.accentSoft,
               title: '今日学习',
-              subtitle: '先看积累和知识点是否均衡，再按顺序做完今天的 3 件事',
+              subtitle: '前两件按顺序完成，第三件可以自己选，并完成今天的小目标',
               page: TodayPage(),
             ),
             const _FeatureTile(
@@ -129,8 +140,16 @@ class _HomePageState extends State<HomePage> {
               color: Color(0xFFB45309),
               soft: Color(0xFFFFF4E5),
               title: '错题本',
-              subtitle: '重做原题后再做变式，连续两次独立做对才拿掉',
+              subtitle: '把错题拿回来：独立做对 1/2 后再对一次就拿掉',
               page: WrongBookPage(),
+            ),
+            const _FeatureTile(
+              icon: Icons.auto_graph_outlined,
+              color: Color(0xFF5B4BDB),
+              soft: Color(0xFFEEEBFF),
+              title: '我的一周',
+              subtitle: '看自己这周独立做对、较稳的知识点和拿掉的错题',
+              page: StudentWeeklyPage(),
             ),
             const _FeatureTile(
               icon: Icons.insights_outlined,

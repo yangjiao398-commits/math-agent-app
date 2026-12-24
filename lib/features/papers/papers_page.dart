@@ -18,8 +18,14 @@ class _PapersPageState extends State<PapersPage> {
   List<dynamic> papers = [];
   List<String> provinces = const [];
   List<String> gaokaoPapers = const [];
+  List<String> semesters = const [];
+  List<String> examTypes = const [];
   String? province;
   String? gaokaoPaper;
+  String? semester;
+  String? examType;
+  final keywordController = TextEditingController();
+  int _loadSeq = 0;
 
   @override
   void initState() {
@@ -27,13 +33,30 @@ class _PapersPageState extends State<PapersPage> {
     _load();
   }
 
+  @override
+  void dispose() {
+    keywordController.dispose();
+    super.dispose();
+  }
+
   Future<void> _load() async {
+    final seq = ++_loadSeq;
     setState(() {
       loading = papers.isEmpty;
       error = null;
     });
     try {
       final qs = <String>[];
+      final keyword = keywordController.text.trim();
+      if (keyword.isNotEmpty) {
+        qs.add('q=${Uri.encodeQueryComponent(keyword)}');
+      }
+      if ((semester ?? '').isNotEmpty) {
+        qs.add('semester=${Uri.encodeQueryComponent(semester!)}');
+      }
+      if ((examType ?? '').isNotEmpty) {
+        qs.add('exam_type=${Uri.encodeQueryComponent(examType!)}');
+      }
       if ((province ?? '').isNotEmpty) {
         qs.add('province=${Uri.encodeQueryComponent(province!)}');
       }
@@ -42,16 +65,21 @@ class _PapersPageState extends State<PapersPage> {
       }
       final path = '/api/app/papers${qs.isEmpty ? '' : '?${qs.join('&')}'}';
       final data = await context.read<ApiClient>().get(path);
+      if (!mounted || seq != _loadSeq) return;
       papers = data['papers'] as List? ?? [];
       final filters = data['filters'] as Map<String, dynamic>? ?? {};
       provinces = (filters['provinces'] as List? ?? []).map((e) => '$e').toList();
       gaokaoPapers = (filters['gaokao_papers'] as List? ?? []).map((e) => '$e').toList();
+      semesters = (filters['semesters'] as List? ?? []).map((e) => '$e').toList();
+      examTypes = (filters['exam_types'] as List? ?? []).map((e) => '$e').toList();
     } on ApiException catch (e) {
+      if (!mounted || seq != _loadSeq) return;
       error = e.message;
     } catch (e) {
+      if (!mounted || seq != _loadSeq) return;
       error = e.toString();
     } finally {
-      if (mounted) setState(() => loading = false);
+      if (mounted && seq == _loadSeq) setState(() => loading = false);
     }
   }
 
@@ -75,50 +103,115 @@ class _PapersPageState extends State<PapersPage> {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
             child: AppCard(
               padding: const EdgeInsets.all(12),
-              child: Row(
+              child: Column(
                 children: [
-                  Expanded(
-                    child: DropdownButtonFormField<String?>(
-                      key: ValueKey('province-filter-${provinces.length}-$province'),
-                      isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: '省份',
-                        isDense: true,
-                      ),
-                      initialValue: province,
-                      items: [
-                        const DropdownMenuItem(value: null, child: Text('全部省份')),
-                        ...provinces.map(
-                          (p) => DropdownMenuItem(value: p, child: Text(p)),
-                        ),
-                      ],
-                      onChanged: (v) {
-                        setState(() => province = v);
-                        _load();
-                      },
+                  TextField(
+                    controller: keywordController,
+                    textInputAction: TextInputAction.search,
+                    decoration: const InputDecoration(
+                      labelText: '标题关键字',
+                      hintText: '按试卷标题筛选',
+                      isDense: true,
+                      prefixIcon: Icon(Icons.search),
                     ),
+                    onChanged: (_) => _load(),
+                    onSubmitted: (_) => _load(),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: DropdownButtonFormField<String?>(
-                      key: ValueKey('gaokao-filter-${gaokaoPapers.length}-$gaokaoPaper'),
-                      isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: '全国卷',
-                        isDense: true,
-                      ),
-                      initialValue: gaokaoPaper,
-                      items: [
-                        const DropdownMenuItem(value: null, child: Text('全部试卷')),
-                        ...gaokaoPapers.map(
-                          (p) => DropdownMenuItem(value: p, child: Text(p)),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: DropdownButtonFormField<String?>(
+                          key: ValueKey('semester-filter-${semesters.length}-$semester'),
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            labelText: '学期',
+                            isDense: true,
+                          ),
+                          initialValue: semester,
+                          items: [
+                            const DropdownMenuItem(value: null, child: Text('全部学期')),
+                            ...semesters.map(
+                              (p) => DropdownMenuItem(value: p, child: Text(p)),
+                            ),
+                          ],
+                          onChanged: (v) {
+                            setState(() => semester = v);
+                            _load();
+                          },
                         ),
-                      ],
-                      onChanged: (v) {
-                        setState(() => gaokaoPaper = v);
-                        _load();
-                      },
-                    ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: DropdownButtonFormField<String?>(
+                          key: ValueKey('exam-type-filter-${examTypes.length}-$examType'),
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            labelText: '类型',
+                            isDense: true,
+                          ),
+                          initialValue: examType,
+                          items: [
+                            const DropdownMenuItem(value: null, child: Text('全部类型')),
+                            ...examTypes.map(
+                              (p) => DropdownMenuItem(value: p, child: Text(p)),
+                            ),
+                          ],
+                          onChanged: (v) {
+                            setState(() => examType = v);
+                            _load();
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: DropdownButtonFormField<String?>(
+                          key: ValueKey('province-filter-${provinces.length}-$province'),
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            labelText: '省份',
+                            isDense: true,
+                          ),
+                          initialValue: province,
+                          items: [
+                            const DropdownMenuItem(value: null, child: Text('全部省份')),
+                            ...provinces.map(
+                              (p) => DropdownMenuItem(value: p, child: Text(p)),
+                            ),
+                          ],
+                          onChanged: (v) {
+                            setState(() => province = v);
+                            _load();
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: DropdownButtonFormField<String?>(
+                          key: ValueKey('gaokao-filter-${gaokaoPapers.length}-$gaokaoPaper'),
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            labelText: '全国卷',
+                            isDense: true,
+                          ),
+                          initialValue: gaokaoPaper,
+                          items: [
+                            const DropdownMenuItem(value: null, child: Text('全部试卷')),
+                            ...gaokaoPapers.map(
+                              (p) => DropdownMenuItem(value: p, child: Text(p)),
+                            ),
+                          ],
+                          onChanged: (v) {
+                            setState(() => gaokaoPaper = v);
+                            _load();
+                          },
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),

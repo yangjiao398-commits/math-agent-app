@@ -16,6 +16,7 @@ class DailyPage extends StatefulWidget {
     this.initialCount,
     this.questionIds = const [],
     this.reviewItemId = '',
+    this.knowledgeCode = '',
     this.todayTaskId = '',
     this.title = '每日一题',
   });
@@ -23,6 +24,7 @@ class DailyPage extends StatefulWidget {
   final int? initialCount;
   final List<String> questionIds;
   final String reviewItemId;
+  final String knowledgeCode;
   final String todayTaskId;
   final String title;
 
@@ -135,7 +137,7 @@ class _DailyPageState extends State<DailyPage> {
   Future<void> _load() async {
     final api = context.read<ApiClient>();
     try {
-      if (widget.questionIds.isNotEmpty || widget.initialCount != null) {
+      if (widget.questionIds.isNotEmpty || widget.initialCount != null || widget.knowledgeCode.isNotEmpty) {
         if (widget.initialCount != null) {
           chosenCount = widget.initialCount!;
           countCtrl.text = '${widget.initialCount}';
@@ -190,6 +192,7 @@ class _DailyPageState extends State<DailyPage> {
         'session_id': resume ? saved : '',
         'question_ids': widget.questionIds,
         'review_item_id': widget.reviewItemId,
+        'knowledge_code': widget.knowledgeCode,
       });
       if ('${data['session_id'] ?? ''}'.isNotEmpty) await _saveSession('${data['session_id']}');
       setState(() => _applyDaily(data));
@@ -313,6 +316,13 @@ class _DailyPageState extends State<DailyPage> {
                   _countCard(),
                 ],
                 if (!needCount && !ended && daily != null) ...[
+                  if (phase == 'answering') ...[
+                    const SizedBox(height: 12),
+                    KnowledgeWarmupCard(
+                      help: (daily?['help'] as Map?)?.cast<String, dynamic>() ?? {},
+                      cssUrl: cssUrl,
+                    ),
+                  ],
                   const SizedBox(height: 12),
                   _doCard(),
                   if (phase == 'stepping') _stepCard(),
